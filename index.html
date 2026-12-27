@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Мини-квест для тебя ❤️</title>
+    <!-- Подключаем скрипт Telegram Web App -->
+    <script src="https://telegram.org"></script>
+    <style>
+        :root {
+            --bg-color: var(--tg-theme-bg-color, #fff0f5);
+            --text-color: var(--tg-theme-text-color, #2c2c2c);
+            --btn-color: var(--tg-theme-button-color, #ff4d79);
+            --btn-text: var(--tg-theme-button-text-color, #ffffff);
+            --card-bg: var(--tg-theme-secondary-bg-color, #ffffff);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 420px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 24px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+            box-sizing: border-box;
+            text-align: center;
+        }
+
+        .progress {
+            font-size: 14px;
+            opacity: 0.7;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        h2 {
+            font-size: 20px;
+            margin: 0 0 20px 0;
+            line-height: 1.4;
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        button.option-btn {
+            background-color: var(--btn-color);
+            color: var(--btn-text);
+            border: none;
+            border-radius: 14px;
+            padding: 15px 18px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+
+        button.option-btn:active {
+            transform: scale(0.97);
+        }
+
+        button.option-btn.wrong {
+            background-color: #ff4d4d;
+            opacity: 0.6;
+        }
+
+        .hint-box {
+            margin-top: 18px;
+            padding: 14px;
+            background-color: rgba(255, 77, 121, 0.12);
+            border-left: 4px solid #ff4d79;
+            border-radius: 10px;
+            font-size: 15px;
+            text-align: left;
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .final-screen {
+            display: none;
+        }
+
+        .final-screen h1 {
+            font-size: 26px;
+            margin-bottom: 10px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="quiz-box">
+        <div class="progress" id="progress">Вопрос 1 из 10</div>
+        <h2 id="question-text">Загрузка вопроса...</h2>
+        <div class="options" id="options-container"></div>
+        <div class="hint-box" id="hint-box"></div>
+    </div>
+
+    <div class="container final-screen" id="final-box">
+        <h1>🎉 Ты прошла квест!</h1>
+        <p id="final-text">Ты ответила на все 10 вопросов! Твой приз уже ждёт тебя ❤️</p>
+    </div>
+
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Разворачиваем на весь экран
+
+        // ==========================================
+        // ЗДЕСЬ ВПИШИ СВОИ 10 ВОПРОСОВ И ПОДСКАЗКИ
+        // ==========================================
+        const questions = [
+            {
+                question: "1. Где прошло наше самое первое свидание?",
+                options: ["В кофейне у парка", "В кинотеатре", "На набережной"],
+                correctIndex: 0, // 0 — первый вариант, 1 — второй, 2 — третий
+                hints: {
+                    1: "Подсказка: в кино мы пошли только через пару недель!",
+                    2: "Подсказка: тогда было прохладно, мы пили горячий кофе."
+                }
+            },
+            {
+                question: "2. Какой мой самый любимый фильм?",
+                options: ["Интерстеллар", "Начало", "Матрица"],
+                correctIndex: 0,
+                hints: {
+                    1: "Подсказка: про сны тоже круто, но там был космос!",
+                    2: "Подсказка: Нео тут ни при чём, вспомни Кристофера Нолана."
+                }
+            },
+            {
+                question: "3. Вопрос №3 (замени текст)",
+                options: ["Вариант А", "Вариант Б", "Вариант В"],
+                correctIndex: 1,
+                hints: {
+                    0: "Твоя подсказка, если выбран Вариант А",
+                    2: "Твоя подсказка, если выбран Вариант В"
+                }
+            },
+            {
+                question: "4. Вопрос №4 (замени текст)",
+                options: ["Вариант А", "Вариант Б", "Вариант В"],
+                correctIndex: 2,
+                hints: {
+                    0: "Подсказка для Варианта А",
+                    1: "Подсказка для Варианта Б"
+                }
+            },
+            {
+                question: "5. Вопрос №5 (замени текст)",
+                options: ["Вариант А", "Вариант Б", "Вариант В"],
+                correctIndex: 0,
+                hints: {
+                    1: "Подсказка для Варианта Б",
+                    2: "Подсказка для Варианта В"
+                }
+            },
+            {
+                question: "6. Вопрос №6 (замени текст)",
+                options: ["Вариант А", "Вариант Б", "Вариант В"],
+                correctIndex: 1,
+                hints: {
+                    0: "Подсказка для Варианта А",
+                    2: "Подсказка для Варианта В"
+                }
+            },
+            {
+                question: "7. Вопрос №7 (замени текст)",
+                options: ["Вариант А", "Вариант Б", "Вариант В"],
+                correctIndex: 2,
+                hints: {
+                    0: "Подсказка для Варианта А",
+                    1: "Подсказка для Варианта Б"
+                }
+            },
+            {
+                question: "8. Вопрос №8 (замени текст)",
+                options: ["Вариант А", "Вариант Б", "Вариант В"],
+                correctIndex: 0,
+                hints: {
+                    1: "Подсказка для Варианта Б",
+                    2: "Подсказка для Варианта В"
+                }
+            },
+            {
+                question: "9. Вопрос №9 (замени текст)",
+                options: ["Вариант А", "Вариант Б", "Вариант В"],
+                correctIndex: 1,
+                hints: {
+                    0: "Подсказка для Варианта А",
+                    2: "Подсказка для Варианта В"
+                }
+            },
+            {
+                question: "10. Финальный вопрос №10 (замени текст)",
+                options: ["Вариант А", "Вариант Б", "Вариант В"],
+                correctIndex: 2,
+                hints: {
+                    0: "Подсказка для Варианта А",
+                    1: "Подсказка для Варианта Б"
+                }
+            }
+        ];
+
+        // Текст, который появится в самом конце после 10-го вопроса
+        const FINAL_MESSAGE = "Ты умничка! Загляни под подушку (или впиши сюда место/код от подарка) ❤️";
+
+        // ==========================================
+        // ЛОГИКА РАБОТЫ КВЕСТА (МЕНЯТЬ НЕ НУЖНО)
+        // ==========================================
+        let currentStep = 0;
+
+        const progressEl = document.getElementById("progress");
+        const questionEl = document.getElementById("question-text");
+        const optionsEl = document.getElementById("options-container");
+        const hintEl = document.getElementById("hint-box");
+        const quizBox = document.getElementById("quiz-box");
+        const finalBox = document.getElementById("final-box");
+        const finalText = document.getElementById("final-text");
+
+        function renderQuestion() {
+            const q = questions[currentStep];
+            progressEl.textContent = `Вопрос ${currentStep + 1} из ${questions.length}`;
+            questionEl.textContent = q.question;
+            optionsEl.innerHTML = "";
+            hintEl.style.display = "none";
+            hintEl.textContent = "";
+
+            q.options.forEach((optionText, index) => {
+                const btn = document.createElement("button");
+                btn.className = "option-btn";
+                btn.textContent = optionText;
+                btn.onclick = () => handleAnswer(index, btn);
+                optionsEl.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(selectedIndex, btnElement) {
+            const q = questions[currentStep];
+
+            if (selectedIndex === q.correctIndex) {
+                // Лёгкая вибрация при правильном ответе
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+
+                currentStep++;
+                if (currentStep < questions.length) {
+                    renderQuestion();
+                } else {
+                    showFinal();
+                }
+            } else {
+                // Вибрация при ошибке и показ подсказки
+                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
+                btnElement.classList.add("wrong");
+                hintEl.textContent = q.hints[selectedIndex] || "Не совсем так, попробуй ещё раз!";
+                hintEl.style.display = "block";
+            }
+        }
+
+        function showFinal() {
+            quizBox.style.display = "none";
+            finalText.textContent = FINAL_MESSAGE;
+            finalBox.style.display = "block";
+        }
+
+        renderQuestion();
+    </script>
+</body>
