@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Мини-квест для тебя ❤️</title>
-    <!-- Подключаем скрипт Telegram Web App -->
     <script src="https://telegram.org"></script>
     <style>
         :root {
@@ -121,17 +120,17 @@
     </div>
 
     <script>
-        const tg = window.Telegram.WebApp;
-        tg.expand(); // Разворачиваем на весь экран
+        const tg = window.Telegram && window.Telegram.WebApp;
+        if (tg) {
+            tg.ready();
+            tg.expand();
+        }
 
-        // ==========================================
-        // ЗДЕСЬ ВПИШИ СВОИ 10 ВОПРОСОВ И ПОДСКАЗКИ
-        // ==========================================
         const questions = [
             {
                 question: "1. Где прошло наше самое первое свидание?",
                 options: ["В кофейне у парка", "В кинотеатре", "На набережной"],
-                correctIndex: 0, // 0 — первый вариант, 1 — второй, 2 — третий
+                correctIndex: 0,
                 hints: {
                     1: "Подсказка: в кино мы пошли только через пару недель!",
                     2: "Подсказка: тогда было прохладно, мы пили горячий кофе."
@@ -220,12 +219,8 @@
             }
         ];
 
-        // Текст, который появится в самом конце после 10-го вопроса
         const FINAL_MESSAGE = "Ты умничка! Загляни под подушку (или впиши сюда место/код от подарка) ❤️";
 
-        // ==========================================
-        // ЛОГИКА РАБОТЫ КВЕСТА (МЕНЯТЬ НЕ НУЖНО)
-        // ==========================================
         let currentStep = 0;
 
         const progressEl = document.getElementById("progress");
@@ -257,8 +252,7 @@
             const q = questions[currentStep];
 
             if (selectedIndex === q.correctIndex) {
-                // Лёгкая вибрация при правильном ответе
-                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+                if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
 
                 currentStep++;
                 if (currentStep < questions.length) {
@@ -267,8 +261,7 @@
                     showFinal();
                 }
             } else {
-                // Вибрация при ошибке и показ подсказки
-                if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
+                if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("error");
                 btnElement.classList.add("wrong");
                 hintEl.textContent = q.hints[selectedIndex] || "Не совсем так, попробуй ещё раз!";
                 hintEl.style.display = "block";
@@ -276,7 +269,7 @@
         }
 
         function showFinal() {
-            quizBox.style.display = "none";
+            quizBox.x.style.display = "none";
             finalText.textContent = FINAL_MESSAGE;
             finalBox.style.display = "block";
         }
@@ -284,3 +277,4 @@
         renderQuestion();
     </script>
 </body>
+</html>
